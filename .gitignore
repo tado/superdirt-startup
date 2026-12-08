@@ -1,0 +1,7 @@
+# startup.scd と startup フォルダの .scd だけを管理する
+/*
+!/.gitignore
+!/startup.scd
+!/startup/
+/startup/*
+!/startup/*.scd
