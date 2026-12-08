@@ -1,6 +1,7 @@
-# startup.scd と startup フォルダの .scd だけを管理する
+# startup.scd と startup フォルダの .scd（と README）だけを管理する
 /*
 !/.gitignore
+!/README.md
 !/startup.scd
 !/startup/
 /startup/*
