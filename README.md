@@ -101,3 +101,7 @@ git branch --set-upstream-to=origin/main
 git clone https://github.com/tado/samples-extra.git
 git clone https://github.com/tado/synth-extra.git
 ```
+
+## ライセンス
+
+[MIT License](LICENSE)
