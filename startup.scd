@@ -21,28 +21,27 @@ s.options.maxNodes = 1024 * 32;       // "too many nodes" と出たら増やす
 if (s.serverRunning) { s.freeAll };
 
 s.waitForBoot {
-	s.volume = -3.0;
+	s.volume = -3.0;   // 全体の音量（dB）
 
-	~dirt = SuperDirt(2, s); // two output channels, increase if you want to pan across more channels
+	// SuperDirt を作る（出力 2 チャンネル。2 より多くのチャンネルでパンしたいときは増やす）
+	~dirt = SuperDirt(2, s);
 
-	// サンプル
+	// サンプル（標準の Dirt-Samples と samples-extra）
 	~dirt.loadSoundFiles;
 	~dirt.loadSoundFiles(Platform.userAppSupportDir +/+ "samples-extra/*");
 
 	// シンセ（SuperDirt 標準のシンセは SuperDirt(2, s) で読み込まれる）
+	// my-synths.scd の中で ~dirt を使うので、SuperDirt(2, s) より後に読み込む
 	(Platform.userAppSupportDir +/+ "synth-extra/my-synths.scd").load;
+
+	// サンプルの読み込みと SynthDef の登録がサーバーで終わるまで待つ
+	// （待たずに Tidal からの受信を始めると、最初の音が鳴らないことがある）
 	s.sync;
 
-	~dirt.start(57120, 0 ! 12);   // start listening on port 57120, create two busses each sending audio to channel 0
-	SuperDirt.default = ~dirt;
-
-	// optional, needed for convenient access from sclang:
-	(
-		~d1 = ~dirt.orbits[0]; ~d2 = ~dirt.orbits[1]; ~d3 = ~dirt.orbits[2];
-		~d4 = ~dirt.orbits[3]; ~d5 = ~dirt.orbits[4]; ~d6 = ~dirt.orbits[5];
-		~d7 = ~dirt.orbits[6]; ~d8 = ~dirt.orbits[7]; ~d9 = ~dirt.orbits[8];
-		~d10 = ~dirt.orbits[9]; ~d11 = ~dirt.orbits[10]; ~d12 = ~dirt.orbits[11];
-	);
+	// ポート 57120 で Tidal からの受信を始める
+	// オービットを 12 個作り、すべてハードウェア出力 0 番から出す（0 ! 12 は [0, 0, ..., 0]）
+	~dirt.start(57120, 0 ! 12);
+	SuperDirt.default = ~dirt;   // ほかのコードから SuperDirt.default で参照できるようにする
 
 	"*** SuperDirt is ready. ***".postln;
 
