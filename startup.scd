@@ -24,7 +24,6 @@ s.waitForBoot {
 	s.volume = -3.0;
 
 	~dirt = SuperDirt(2, s); // two output channels, increase if you want to pan across more channels
-	~dirt.loadSoundFiles;
 
 	// サンプル
 	~dirt.loadSoundFiles;
