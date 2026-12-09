@@ -23,8 +23,8 @@ if (s.serverRunning) { s.freeAll };
 s.waitForBoot {
 	s.volume = -3.0;
 
-	~dirt !? { ~dirt.free };
-	~dirt = SuperDirt(2, s);
+	~dirt = SuperDirt(2, s); // two output channels, increase if you want to pan across more channels
+	~dirt.loadSoundFiles;
 
 	// サンプル
 	~dirt.loadSoundFiles;
@@ -34,14 +34,22 @@ s.waitForBoot {
 	(Platform.userAppSupportDir +/+ "synth-extra/my-synths.scd").load;
 	s.sync;
 
-	~dirt.start(57120, 0 ! 12);
-	s.sync;
+	~dirt.start(57120, 0 ! 12);   // start listening on port 57120, create two busses each sending audio to channel 0
+	SuperDirt.default = ~dirt;
+
+	// optional, needed for convenient access from sclang:
+	(
+		~d1 = ~dirt.orbits[0]; ~d2 = ~dirt.orbits[1]; ~d3 = ~dirt.orbits[2];
+		~d4 = ~dirt.orbits[3]; ~d5 = ~dirt.orbits[4]; ~d6 = ~dirt.orbits[5];
+		~d7 = ~dirt.orbits[6]; ~d8 = ~dirt.orbits[7]; ~d9 = ~dirt.orbits[8];
+		~d10 = ~dirt.orbits[9]; ~d11 = ~dirt.orbits[10]; ~d12 = ~dirt.orbits[11];
+	);
 
 	"*** SuperDirt is ready. ***".postln;
 
 	// ---------- 追加の機能（// を付け外しして切り替える） ----------
 	~loadModule.("osc");         // OSC で外部プログラムと連携
 	~loadModule.("midi");     // MIDI で Ableton Live などと連携
-	// ~loadModule.("massive");  // Massive XL
+	~loadModule.("massive");  // Massive XL
 	~loadModule.("battery");     // Battery 4
 };
