@@ -13,6 +13,7 @@
 | `startup/midi.scd` | MIDI で Ableton Live などと連携 |
 | `startup/massive.scd` | Massive XL |
 | `startup/battery.scd` | Battery 4 |
+| `startup/kontakt.scd` | Kontakt 8 |
 | `battery/convert_kits.py` | Battery 4 のキットを SuperCollider で読める形に変換するスクリプト |
 | `battery/template.vstpreset` | 変換に使う、空の Battery 4 の状態 |
 
@@ -25,6 +26,7 @@
 ~loadModule.("midi");
 // ~loadModule.("massive");
 ~loadModule.("battery");
+~loadModule.("kontakt");
 ```
 
 OFF にした機能も、起動後に次のように評価すれば、その場で読み込めます。
@@ -95,18 +97,35 @@ d1 $ s "battery*4" # n "0 4 2 4"
 ~batteryEditor.();             // Battery 4 の画面を開く
 ```
 
+### Kontakt 8
+
+```haskell
+d1 $ s "kontakt*4" # note "c3 d3 e3 d3"
+```
+
+- `# note` でキットの中の音を選ぶ（`c5` = MIDI ノート 60、`c3` = 36）
+- `# amp` はベロシティ（2.0 で最大）
+
+キットは Kontakt の画面で読み込み、デフォルトとして保存すると、次の起動から読み込まれます。
+
+```supercollider
+~kontaktEditor.();        // Kontakt の画面を開く（ここでキットを読み込む）
+~kontaktSaveDefault.();   // 今の Kontakt の状態をデフォルトとして保存する
+```
+
 ## 必要なもの
 
 - [SuperCollider](https://supercollider.github.io/) と SuperDirt（Dirt-Samples を含む）
 - [samples-extra](https://github.com/tado/samples-extra)：追加のサンプル
 - [synth-extra](https://github.com/tado/synth-extra)：追加のシンセ。[sc3-plugins](https://github.com/supercollider/sc3-plugins)、[PortedPlugins](https://github.com/madskjeldgaard/portedplugins)、[Feedback](https://github.com/supercollider-quarks/Feedback) Quark も必要
-- Massive XL または Battery 4 を使う場合：それぞれの VST3 プラグインと、SuperCollider の拡張 [VSTPlugin](https://git.iem.at/pd/vstplugin)
+- Massive XL、Battery 4、Kontakt 8 を使う場合：それぞれの VST3 プラグインと、SuperCollider の拡張 [VSTPlugin](https://git.iem.at/pd/vstplugin)
 
 次のデータは、このリポジトリには含まれていません。
 
 - `massive-presets`：Massive XL のプリセット
 - `battery/kits`：変換した Battery 4 のキット（Native Instruments の付属キットから作るので含めていない。上の「キットの準備」で作る）
 - `battery/default.vstpreset`、`battery/default.txt`：`~batterySaveDefault` で保存したデフォルトのキット
+- `kontakt/default.vstpreset`：`~kontaktSaveDefault` で保存したデフォルトの Kontakt 8 の状態
 
 ## インストール
 
