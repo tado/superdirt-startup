@@ -349,7 +349,7 @@ TidalCycles からの使い方
 			~massiveScanPresets.(false);
 
 			// プラグインを探し終わるのを待ってから、1台ずつ開いて登録する
-			VSTPlugin.search(s, dir: "/Library/Audio/Plug-Ins/VST3", action: { searched.test = true; searched.signal });
+			~vstSearch.({ searched.test = true; searched.signal });
 			searched.wait;
 			~numMassives.do { |i| ~massiveOpenInstance.(i) };
 			~massiveRegister.value;

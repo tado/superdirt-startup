@@ -229,7 +229,13 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 // Battery 4 を読み込んで SuperDirt に登録する（起動時と、Cmd+. の後に自動で実行される）
 ~batteryLoad = {
 	~batteryLoading !? { |x| x.stop };
+	// 先に s "battery" を登録しておく（Battery が開くまでは何も鳴らさない）。
+	// 登録が遅れると、その間に Tidal から届いた音で "no synth or sample named 'battery'" と出る
+	if (~dirt.soundLibrary.synthEvents[\battery].isNil) {
+		~dirt.soundLibrary.addSynth(\battery, (play: ~batteryPlay));
+	};
 	~batteryLoading = fork {
+		var searched = Condition(false);
 		0.5.wait;  // Cmd+. でサーバーの音が消えるのを待つ
 		~batteryFreeSynth.(~batterySynth);
 		~batterySynth = nil;
@@ -237,11 +243,9 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 		~batteryBusy = false;
 		~batteryNext = nil;
 		~batteryAddDef.value;
-		VSTPlugin.search(s, dir: "/Library/Audio/Plug-Ins/VST3", verbose: false);
+		~vstSearch.({ searched.test = true; searched.signal });
+		searched.wait;
 		s.sync;
-		if (~dirt.soundLibrary.synthEvents[\battery].isNil) {
-			~dirt.soundLibrary.addSynth(\battery, (play: ~batteryPlay));
-		};
 		case
 		{ ~batteryPath.notNil } { ~batteryRead.(~batteryPath, ~batteryName) }
 		{ File.exists(~batteryDefaultFile) } {
