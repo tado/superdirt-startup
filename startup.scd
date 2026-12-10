@@ -50,4 +50,5 @@ s.waitForBoot {
 	~loadModule.("midi");     // MIDI で Ableton Live などと連携
 	~loadModule.("massive");  // Massive XL
 	~loadModule.("battery");     // Battery 4
+	~loadModule.("kontakt");     // Kontakt 8
 };
