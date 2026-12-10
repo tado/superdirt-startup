@@ -13,6 +13,8 @@
 | `startup/midi.scd` | MIDI で Ableton Live などと連携 |
 | `startup/massive.scd` | Massive XL |
 | `startup/battery.scd` | Battery 4 |
+| `battery/convert_kits.py` | Battery 4 のキットを SuperCollider で読める形に変換するスクリプト |
+| `battery/template.vstpreset` | 変換に使う、空の Battery 4 の状態 |
 
 ## 機能の ON / OFF
 
@@ -59,6 +61,23 @@ d1 $ s "massive" # n "0" # note "c5"
 
 ### Battery 4
 
+#### キットの準備
+
+Battery 4 のキット（`.nbkt`）は、SuperCollider の VSTPlugin では直接読み込めません。最初に一度、付属のキットを変換しておきます。
+
+```bash
+/usr/bin/python3 ~/Library/Application\ Support/SuperCollider/battery/convert_kits.py
+```
+
+- `/Users/Shared/Battery 4 Factory Library/Kits` のキットを変換し、`battery/kits` に `.vstpreset` として書き出す（付属の 143 キットで 10 秒ほど）
+- 別のフォルダのキットを変換するときは、そのフォルダを引数で指定する
+- Battery 4 のライブラリを更新したときは、もう一度実行する
+- 変換できるのは付属のキットと同じ形式のもの。Battery 4 で自分で保存したキットは確認していない
+
+変換では、`template.vstpreset`（空の Battery 4 の状態）の中のキットを `.nbkt` の中身に差し替え、キットからの相対パスで書かれたサンプルの場所を絶対パスに直しています。
+
+#### 演奏
+
 ```haskell
 d1 $ s "battery*4" # n "0 4 2 4"
 ```
@@ -86,7 +105,8 @@ d1 $ s "battery*4" # n "0 4 2 4"
 次のデータは、このリポジトリには含まれていません。
 
 - `massive-presets`：Massive XL のプリセット
-- `battery`：Battery 4 のキットを SuperCollider で読める形に変換したもの
+- `battery/kits`：変換した Battery 4 のキット（Native Instruments の付属キットから作るので含めていない。上の「キットの準備」で作る）
+- `battery/default.vstpreset`、`battery/default.txt`：`~batterySaveDefault` で保存したデフォルトのキット
 
 ## インストール
 
@@ -101,6 +121,8 @@ git branch --set-upstream-to=origin/main
 git clone https://github.com/tado/samples-extra.git
 git clone https://github.com/tado/synth-extra.git
 ```
+
+Battery 4 を使う場合は、続けてキットを変換します（上の「キットの準備」）。
 
 ## ライセンス
 
