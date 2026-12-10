@@ -17,6 +17,21 @@ s.options.maxNodes = 1024 * 32;       // "too many nodes" と出たら増やす
 // startup フォルダのファイルを読み込む（起動した後に ~loadModule.("midi") のように評価してもよい）
 ~loadModule = { |name| (Platform.userAppSupportDir +/+ "startup" +/+ (name ++ ".scd")).load };
 
+// VST プラグインを探し、終わったら action を呼ぶ（massive / battery / kontakt が使う）
+// 同時に探すと "already searching!" と "Failed to read tmp file!" になるので、
+// 探している途中で呼ばれたら、新しくは探さずに、今の検索が終わるのを待つ
+~vstSearch = { |action|
+	var top = topEnvironment;
+	top[\vstSearchWaiting] = top[\vstSearchWaiting].add(action);
+	if (top[\vstSearchWaiting].size == 1) {
+		VSTPlugin.search(s, dir: "/Library/Audio/Plug-Ins/VST3", verbose: false, action: {
+			var actions = top[\vstSearchWaiting];
+			top[\vstSearchWaiting] = nil;
+			actions.do(_.value);
+		});
+	};
+};
+
 // リコンパイル時は古いノードを消去してクリーンにする
 if (s.serverRunning) { s.freeAll };
 

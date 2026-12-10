@@ -106,15 +106,21 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 // Kontakt を読み込んで SuperDirt に登録する（起動時と、Cmd+. の後に自動で実行される）
 ~kontaktLoad = {
 	~kontaktLoading !? { |x| x.stop };
+	// 先に s "kontakt" を登録しておく（Kontakt が開くまでは何も鳴らさない）。
+	// 登録が遅れると、その間に Tidal から届いた音で "no synth or sample named 'kontakt'" と出る
+	if (~dirt.soundLibrary.synthEvents[\kontakt].isNil) {
+		~dirt.soundLibrary.addSynth(\kontakt, (play: ~kontaktPlay));
+	};
 	~kontaktLoading = fork {
+		var searched = Condition(false);
 		0.5.wait;  // Cmd+. でサーバーの音が消えるのを待つ
 		~kontaktSynth !? { |x| s.sendBundle(nil, ['/error', -1], ['/n_free', x.nodeID], ['/error', -2]) };
+		~kontaktSynth = nil;
+		~kontaktCtrl = nil;
 		~kontaktAddDef.value;
-		VSTPlugin.search(s, dir: "/Library/Audio/Plug-Ins/VST3", verbose: false);
+		~vstSearch.({ searched.test = true; searched.signal });
+		searched.wait;
 		s.sync;
-		if (~dirt.soundLibrary.synthEvents[\kontakt].isNil) {
-			~dirt.soundLibrary.addSynth(\kontakt, (play: ~kontaktPlay));
-		};
 		~kontaktSynth = Synth.head(~dirt.group, \kontaktHost, [\dryBus, ~dirt.orbits[0].dryBus.index, \level, ~kontaktLevel]);
 		~kontaktCtrl = VSTPluginController(~kontaktSynth, id: \kontakt);
 		s.sync;
