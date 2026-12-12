@@ -8,129 +8,26 @@ TidalCycles から
   # gain / # pan / # hpf / # bpf / # lpf は Battery 4 の出力全体に掛かる
   # room / # delay などは、最後に battery を鳴らした d（オービット）のエフェクトを通る
 
+キットは Battery 4 の画面で読み込み、~batterySaveDefault で保存すると次の起動から読み込まれる
+
 SuperCollider から（// の後ろを選択して Cmd+Return）
 */
-//~batteryGui.();                // キットを選ぶウィンドウを開く
-//~batteryKits.();               // キットの一覧を番号付きで表示する
-//~batteryKits.("808");          // 名前に 808 が入るキットだけ表示する
-//~batteryKit.("909 Detailed");  // 名前でキットを選ぶ（一部だけでもよい）
-//~batteryKit.(5);               // 番号でキットを選ぶ
-//~batterySaveDefault.();        // 今のキットをデフォルトとして保存する（次の起動から読み込まれる）
-//~batteryEditor.();             // Battery 4 の画面を開く（ここで変えた音も ~batterySaveDefault で保存される。キットを選び直すと閉じる）
-//~batteryLoad.();               // Battery 4 を読み込み直す
+//~batteryEditor.();        // Battery 4 の画面を開く（ここでキットを読み込む）
+//~batterySaveDefault.();   // 今の Battery 4 の状態をデフォルトとして保存する（次の起動から読み込まれる）
+//~batteryLoad.();          // Battery 4 を読み込み直す
 
 
 ~batteryDir = Platform.userAppSupportDir +/+ "battery";
-~batteryFirstKit = "808 Detailed Kit";  // デフォルトをまだ保存していないときのキット
 ~batteryDefaultFile = ~batteryDir +/+ "default.vstpreset";
-~batteryDefaultName = ~batteryDir +/+ "default.txt";
 
-// キットのファイルの一覧（名前順。並び順がキットの番号になる）
-// battery/kits の .vstpreset は、付属キットを battery/convert_kits.py で変換したもの
-~batteryKitFiles = PathName(~batteryDir +/+ "kits").files
-	.select { |f| f.extension == "vstpreset" }
-	.sort { |a, b| a.fileName.toLower < b.fileName.toLower };
-~batteryKitNames = ~batteryKitFiles.collect { |f| f.fileNameWithoutExtension };
+// Battery 4 の出力の音量（倍率）。1 で Battery 4 の出力そのまま
+// 起動後に変えるときは ~batterySynth.set(\level, 2); のようにする
+~batteryLevel = 1;
 
-// 名前の一部、または番号からキットの番号を探す（見つからなければ nil）
-~batteryFind = { |kit|
-	if (kit.isNumber) {
-		if (kit >= 0 and: { kit < ~batteryKitNames.size }) { kit.asInteger }
-	} {
-		var key = kit.asString.toLower;
-		var names = ~batteryKitNames.collect(_.toLower);
-		names.detectIndex { |x| x == key or: { x == (key ++ " kit") } }
-		?? { names.detectIndex { |x| x.beginsWith(key) } }
-		?? { names.detectIndex { |x| x.contains(key) } }
-	}
-};
-
-~batteryKits = { |word = ""|
-	~batteryKitNames.do { |name, i|
-		if (name.toLower.contains(word.toLower)) {
-			"%: %%".format(i, name, if (name == ~batteryName) { "  <- 選択中" } { "" }).postln;
-		};
-	};
-	"";
-};
-
-~batteryReady = { |post = true|
+~batteryReady = {
 	var ok = ~batteryCtrl.notNil and: { ~batteryCtrl.isOpen };
-	if (ok.not and: post) { "Battery 4 が読み込まれていません。~batteryLoad.(); を実行してください".warn };
+	if (ok.not) { "Battery 4 が読み込まれていません。~batteryLoad.(); を実行してください".warn };
 	ok
-};
-
-// キットを読み込んだ Battery 4 を新しく開き、準備ができたら今のものと入れ替える
-// （鳴っている Battery 4 にキットを読み込み直すと、サーバーごと固まることがあるため。
-// 入れ替わるまでは前のキットが鳴り続けるので、演奏中に切り替えても音は途切れない）
-// 読み込み中に選ばれたものは、終わってから最後の1つだけ読み込む
-~batteryRead = { |path, name|
-	if (~batteryBusy == true) {
-		~batteryNext = [path, name];
-	} {
-		~batteryBusy = true;
-		fork {
-			var synth = Synth.head(~dirt.group, \batteryHost, [\dryBus, ~dirt.orbits[0].dryBus.index]);
-			var ctrl = VSTPluginController(synth, id: \battery);
-			var finish = { |ok|
-				var next = ~batteryNext;
-				if (ok) {
-					~batteryFreeSynth.(~batterySynth, 2);  // 前のキットは余韻が消えてから閉じる
-					~batterySynth = synth;
-					~batteryCtrl = ctrl;
-					~batteryName = name;
-					~batteryPath = path;
-					"*** Battery 4: % ***".format(name).postln;
-				} {
-					~batteryFreeSynth.(synth);
-					"Battery 4: 読み込めませんでした: %".format(path).warn;
-				};
-				~batteryBusy = false;
-				~batteryNext = nil;
-				next !? { ~batteryRead.(*next) };
-			};
-			s.sync;
-			ctrl.open("Battery 4.vst3", editor: true, verbose: false, action: { |c, opened|
-				if (opened) { c.readProgram(path, { |c, ok| finish.(ok) }) } { finish.(false) };
-			});
-		};
-	};
-};
-
-// シンセを解放する（Cmd+. の後などで既にないときのエラーは表示しない）
-~batteryFreeSynth = { |synth, delay = 0|
-	synth !? {
-		SystemClock.sched(delay, {
-			s.sendBundle(nil, ['/error', -1], ['/n_free', synth.nodeID], ['/error', -2]);
-			nil
-		});
-	};
-};
-
-// キットを選ぶ（名前の一部、または番号）
-~batteryKit = { |kit|
-	var i = ~batteryFind.(kit);
-	if (i.isNil) {
-		"キットが見つかりません: %".format(kit).warn;
-	} {
-		if (~batteryReady.value) { ~batteryRead.(~batteryKitFiles[i].fullPath, ~batteryKitNames[i]) };
-	};
-	"";
-};
-
-// 今の Battery 4 の状態をデフォルトとして保存する
-~batterySaveDefault = {
-	if (~batteryReady.value) {
-		~batteryCtrl.writeProgram(~batteryDefaultFile, { |ctrl, ok|
-			if (ok) {
-				File.use(~batteryDefaultName, "w") { |f| f.write(~batteryName) };
-				"*** Battery 4: % をデフォルトとして保存しました ***".format(~batteryName).postln;
-			} {
-				"Battery 4: デフォルトを保存できませんでした".warn;
-			};
-		});
-	};
-	"";
 };
 
 ~batteryEditor = {
@@ -138,38 +35,18 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 	"";
 };
 
-// キットを選ぶウィンドウ（矢印キーかクリックで切り替わる）
-~batteryGui = {
-	{
-		var search, list, shown, pending;
-		~batteryWindow !? { |w| if (w.isClosed.not) { w.close } };
-		~batteryWindow = Window("Battery 4", Rect(100, 200, 320, 520));
-		search = TextField().string_("").toolTip_("名前で絞り込み");
-		list = ListView();
-		shown = { |word|
-			list.items = ~batteryKitNames.select { |x| x.toLower.contains(word.toLower) };
-			list.value = list.items.indexOfEqual(~batteryName);
-		};
-		search.keyUpAction = { shown.(search.string) };
-		// 矢印キーを押し続けたときは、止まったところのキットだけ読み込む
-		list.action = {
-			pending !? { |x| x.stop };
-			pending = {
-				0.2.wait;
-				list.item !? { |name| if (name != ~batteryName) { ~batteryKit.(name) } };
-			}.fork(AppClock);
-		};
-		~batteryWindow.layout = VLayout(
-			search,
-			list,
-			HLayout(
-				Button().states_([["デフォルトに保存"]]).action_({ ~batterySaveDefault.() }),
-				Button().states_([["Battery の画面"]]).action_({ ~batteryEditor.() })
-			)
-		);
-		shown.("");
-		~batteryWindow.front;
-	}.defer;
+// 今の Battery 4 の状態をデフォルトとして保存する
+~batterySaveDefault = {
+	if (~batteryReady.value) {
+		File.mkdir(~batteryDir);
+		~batteryCtrl.writeProgram(~batteryDefaultFile, { |ctrl, ok|
+			if (ok) {
+				"*** Battery 4: デフォルトとして保存しました ***".postln;
+			} {
+				"Battery 4: デフォルトを保存できませんでした".warn;
+			};
+		});
+	};
 	"";
 };
 
@@ -204,7 +81,7 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 // Battery 4 を入れて、オービットへ音を出すシンセ
 ~batteryAddDef = {
 	SynthDef(\batteryHost, { |dryBus = 0, orbitIndex = 0, pan = 0, gain = 1,
-		cutoff = 0, resonance = 0, hcutoff = 0, hresonance = 0, bandf = 0, bandq = 10|
+		cutoff = 0, resonance = 0, hcutoff = 0, hresonance = 0, bandf = 0, bandq = 10, level = 1|
 		var sig = VSTPlugin.ar(nil, 2, id: \battery);
 		// 周波数が 0 のフィルタはバイパスする。オン・オフはクロスフェードしてクリックを防ぐ
 		var withFilter = { |in, freq, makeFilter|
@@ -218,7 +95,7 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 		sig = withFilter.(sig, hcutoff, { |in, f| RHPF.ar(in, f, hresonance.lag(0.02).linexp(0, 1, 1, 0.001)) });
 		sig = withFilter.(sig, bandf, { |in, f| var q = max(1, bandq).lag(0.02); BPF.ar(in, f, 1 / q) * q });
 		sig = withFilter.(sig, cutoff, { |in, f| RLPF.ar(in, f, resonance.lag(0.02).linexp(0, 1, 1, 0.001)) });
-		Out.ar(dryBus, DirtPan.ar(sig, ~dirt.numChannels, pan.lag(0.01), 2.sqrt * gain.lag(0.01)));
+		Out.ar(dryBus, DirtPan.ar(sig, ~dirt.numChannels, pan.lag(0.01), 2.sqrt * gain.lag(0.01) * level.lag(0.01)));
 	}).add;
 
 	OSCdef(\batteryWake, { |msg|
@@ -237,23 +114,26 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 	~batteryLoading = fork {
 		var searched = Condition(false);
 		0.5.wait;  // Cmd+. でサーバーの音が消えるのを待つ
-		~batteryFreeSynth.(~batterySynth);
+		~batterySynth !? { |x| s.sendBundle(nil, ['/error', -1], ['/n_free', x.nodeID], ['/error', -2]) };
 		~batterySynth = nil;
 		~batteryCtrl = nil;
-		~batteryBusy = false;
-		~batteryNext = nil;
 		~batteryAddDef.value;
 		~vstSearch.({ searched.test = true; searched.signal });
 		searched.wait;
 		s.sync;
-		case
-		{ ~batteryPath.notNil } { ~batteryRead.(~batteryPath, ~batteryName) }
-		{ File.exists(~batteryDefaultFile) } {
-			~batteryRead.(~batteryDefaultFile, if (File.exists(~batteryDefaultName)) {
-				File.readAllString(~batteryDefaultName)
-			} { "default" });
-		}
-		{ ~batteryFind.(~batteryFirstKit) !? { |i| ~batteryRead.(~batteryKitFiles[i].fullPath, ~batteryKitNames[i]) } };
+		~batterySynth = Synth.head(~dirt.group, \batteryHost, [\dryBus, ~dirt.orbits[0].dryBus.index, \level, ~batteryLevel]);
+		~batteryCtrl = VSTPluginController(~batterySynth, id: \battery);
+		s.sync;
+		~batteryCtrl.open("Battery 4.vst3", editor: true, verbose: false, action: { |ctrl, ok|
+			case
+			{ ok.not } { "Battery 4 を開けませんでした".warn }
+			{ File.exists(~batteryDefaultFile) } {
+				ctrl.readProgram(~batteryDefaultFile, { |c, read|
+					if (read) { "*** Battery 4: デフォルトを読み込みました ***".postln } { "Battery 4: デフォルトを読み込めませんでした".warn };
+				});
+			}
+			{ "*** Battery 4: ~batteryEditor.(); で画面を開いてキットを読み込み、~batterySaveDefault.(); で保存してください ***".postln };
+		});
 	};
 	"";
 };
