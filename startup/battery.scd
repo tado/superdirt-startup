@@ -22,7 +22,7 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 
 // Battery 4 の出力の音量（倍率）。1 で Battery 4 の出力そのまま
 // 起動後に変えるときは ~batterySynth.set(\level, 2); のようにする
-~batteryLevel = 1;
+~batteryLevel = 1.5;
 
 ~batteryReady = {
 	var ok = ~batteryCtrl.notNil and: { ~batteryCtrl.isOpen };

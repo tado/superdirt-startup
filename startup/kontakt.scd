@@ -22,7 +22,7 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 
 // Kontakt の出力の音量（倍率）。1 で Kontakt の出力そのまま
 // 起動後に変えるときは ~kontaktSynth.set(\level, 3); のようにする
-~kontaktLevel = 1;
+~kontaktLevel = 0.8;
 
 ~kontaktReady = {
 	var ok = ~kontaktCtrl.notNil and: { ~kontaktCtrl.isOpen };
