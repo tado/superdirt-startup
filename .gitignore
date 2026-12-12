@@ -1,5 +1,5 @@
-# startup.scd、startup フォルダの .scd、Battery 4 のキット変換用のファイル（と README、LICENSE）だけを管理する
-# battery/kits（変換したキット）と battery/default.*（保存したデフォルト）は管理しない
+# startup.scd と startup フォルダの .scd（と README、LICENSE）だけを管理する
+# battery/default.vstpreset、kontakt/default.vstpreset（保存したデフォルト）は管理しない
 /*
 !/.gitignore
 !/README.md
@@ -8,7 +8,3 @@
 !/startup/
 /startup/*
 !/startup/*.scd
-!/battery/
-/battery/*
-!/battery/convert_kits.py
-!/battery/template.vstpreset
