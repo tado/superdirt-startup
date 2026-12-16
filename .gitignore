@@ -1,4 +1,5 @@
-# startup.scd と startup フォルダの .scd（と README、LICENSE）だけを管理する
+# startup.scd、startup フォルダの .scd、massive-presets フォルダの .vstpreset（と README、LICENSE）だけを管理する
+# massive-presets/backup（上書き前のプリセット）は管理しない
 # battery/default.vstpreset、kontakt/default.vstpreset（保存したデフォルト）は管理しない
 /*
 !/.gitignore
@@ -8,3 +9,6 @@
 !/startup/
 /startup/*
 !/startup/*.scd
+!/massive-presets/
+/massive-presets/*
+!/massive-presets/*.vstpreset

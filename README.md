@@ -14,6 +14,7 @@
 | `startup/massive.scd` | Massive XL |
 | `startup/battery.scd` | Battery 4 |
 | `startup/kontakt.scd` | Kontakt 8 |
+| `massive-presets` | Massive XL のプリセット（`.vstpreset`） |
 
 ## 機能の ON / OFF
 
@@ -53,7 +54,7 @@ d1 $ s "midi" # note "c5 e5 g5"
 d1 $ s "massive" # n "0" # note "c5"
 ```
 
-- `# n` はプリセットの番号、`# note` は音程
+- `# n` はプリセットの番号（`massive-presets` フォルダの中を名前順に並べて 0 から）、`# note` は音程
 - `# amp` はベロシティ（2.0 で最大）
 - 同時に別々のプリセットを鳴らせるのは 3 つの `d` まで
 
@@ -100,7 +101,7 @@ d1 $ s "kontakt*4" # note "c3 d3 e3 d3"
 
 次のデータは、このリポジトリには含まれていません。
 
-- `massive-presets`：Massive XL のプリセット
+- `massive-presets/backup`：上書き前の Massive XL のプリセット
 - `battery/default.vstpreset`：`~batterySaveDefault` で保存したデフォルトの Battery 4 の状態
 - `kontakt/default.vstpreset`：`~kontaktSaveDefault` で保存したデフォルトの Kontakt 8 の状態
 
