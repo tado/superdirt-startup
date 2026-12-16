@@ -4,6 +4,7 @@ battery.scd - Battery 4
 TidalCycles から
   d1 $ s "battery*4" # n "0 4 2 4"        # n はパッドの番号（0 = MIDI ノート 36 = Battery の C1）
   d1 $ s "battery" # note "c3"            # note で MIDI ノートを直接指定（c3 = 36、c5 = 60）
+  d1 $ s "bt*4" # n "0 4 2 4"             # battery は bt と短く書いてもよい（同じ Battery 4 が鳴る）
   # amp はベロシティ（2.0 で最大の 127。省略すると 1.6）
   # gain / # pan / # hpf / # bpf / # lpf は Battery 4 の出力全体に掛かる
   # room / # delay などは、最後に battery を鳴らした d（オービット）のエフェクトを通る
@@ -50,7 +51,7 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 	"";
 };
 
-// SuperDirt から s "battery" で呼ばれる処理。イベントの中では ~ 変数がイベントの値になるので、
+// SuperDirt から s "battery"（または s "bt"）で呼ばれる処理。イベントの中では ~ 変数がイベントの値になるので、
 // Battery 4 側の変数は topEnvironment から読む
 ~batteryPlay = { |dirtEvent|
 	var top = topEnvironment, ctrl = top[\batteryCtrl], host = top[\batterySynth];
@@ -106,10 +107,12 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 // Battery 4 を読み込んで SuperDirt に登録する（起動時と、Cmd+. の後に自動で実行される）
 ~batteryLoad = {
 	~batteryLoading !? { |x| x.stop };
-	// 先に s "battery" を登録しておく（Battery が開くまでは何も鳴らさない）。
+	// 先に s "battery" と、短い別名の s "bt" を登録しておく（Battery が開くまでは何も鳴らさない）。
 	// 登録が遅れると、その間に Tidal から届いた音で "no synth or sample named 'battery'" と出る
-	if (~dirt.soundLibrary.synthEvents[\battery].isNil) {
-		~dirt.soundLibrary.addSynth(\battery, (play: ~batteryPlay));
+	[\battery, \bt].do { |name|
+		if (~dirt.soundLibrary.synthEvents[name].isNil) {
+			~dirt.soundLibrary.addSynth(name, (play: ~batteryPlay));
+		};
 	};
 	~batteryLoading = fork {
 		var searched = Condition(false);
