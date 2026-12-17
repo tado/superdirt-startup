@@ -3,6 +3,7 @@ kontakt.scd - Kontakt 8
 
 TidalCycles から
   d1 $ s "kontakt*4" # note "c3 d3 e3 d3"   # note でキットの中の音を選ぶ（c5 = MIDI ノート 60、c3 = 36）
+  d1 $ s "kt*4" # note "c3 d3 e3 d3"        # kontakt は kt と短く書いてもよい（同じ Kontakt が鳴る）
   # note がなければ # n を使う（# n "-24" = c3）
   # amp はベロシティ（2.0 で最大の 127。省略すると 1.6）
   # gain / # pan / # hpf / # bpf / # lpf は Kontakt の出力全体に掛かる
@@ -50,7 +51,7 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 	"";
 };
 
-// SuperDirt から s "kontakt" で呼ばれる処理。イベントの中では ~ 変数がイベントの値になるので、
+// SuperDirt から s "kontakt"（または s "kt"）で呼ばれる処理。イベントの中では ~ 変数がイベントの値になるので、
 // Kontakt 側の変数は topEnvironment から読む
 ~kontaktPlay = { |dirtEvent|
 	var top = topEnvironment, ctrl = top[\kontaktCtrl], host = top[\kontaktSynth];
@@ -106,10 +107,12 @@ SuperCollider から（// の後ろを選択して Cmd+Return）
 // Kontakt を読み込んで SuperDirt に登録する（起動時と、Cmd+. の後に自動で実行される）
 ~kontaktLoad = {
 	~kontaktLoading !? { |x| x.stop };
-	// 先に s "kontakt" を登録しておく（Kontakt が開くまでは何も鳴らさない）。
+	// 先に s "kontakt" と、短い別名の s "kt" を登録しておく（Kontakt が開くまでは何も鳴らさない）。
 	// 登録が遅れると、その間に Tidal から届いた音で "no synth or sample named 'kontakt'" と出る
-	if (~dirt.soundLibrary.synthEvents[\kontakt].isNil) {
-		~dirt.soundLibrary.addSynth(\kontakt, (play: ~kontaktPlay));
+	[\kontakt, \kt].do { |name|
+		if (~dirt.soundLibrary.synthEvents[name].isNil) {
+			~dirt.soundLibrary.addSynth(name, (play: ~kontaktPlay));
+		};
 	};
 	~kontaktLoading = fork {
 		var searched = Condition(false);

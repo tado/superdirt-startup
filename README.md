@@ -54,6 +54,7 @@ d1 $ s "midi" # note "c5 e5 g5"
 d1 $ s "massive" # n "0" # note "c5"
 ```
 
+- `s "massive"` は `s "ms"` と短く書いてもよい
 - `# n` はプリセットの番号（`massive-presets` フォルダの中を名前順に並べて 0 から）、`# note` は音程
 - `# amp` はベロシティ（2.0 で最大）
 - 同時に別々のプリセットを鳴らせるのは 3 つの `d` まで
@@ -83,6 +84,7 @@ d1 $ s "battery*4" # n "0 4 2 4"
 d1 $ s "kontakt*4" # note "c3 d3 e3 d3"
 ```
 
+- `s "kontakt"` は `s "kt"` と短く書いてもよい
 - `# note` でキットの中の音を選ぶ（`c5` = MIDI ノート 60、`c3` = 36）
 - `# amp` はベロシティ（2.0 で最大）
 

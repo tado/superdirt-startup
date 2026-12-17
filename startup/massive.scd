@@ -7,6 +7,7 @@ massive.scd - Massive XL
 
 TidalCycles からの使い方
 - d1 $ s "massive" # n "0" # note "c5"
+- d1 $ s "ms" # n "0" # note "c5"（massive は ms と短く書いてもよい。同じ Massive XL が鳴る）
 - # n はプリセット番号。massive-presets フォルダの .vstpreset を名前順に並べた番号で、0 から始まる
   （数を超えると先頭に戻る。# n を省略すると 0 番）
 - プリセットの一覧は、起動時に Massive XL と一緒にまとめて読み込む
@@ -182,7 +183,7 @@ TidalCycles からの使い方
 };
 
 // 「SuperDirt に登録する再生処理を作る関数」を作る
-// 返ってきた関数に台の番号を渡すとその台専用（massive1 など）、nil を渡すと鳴らした d で台が決まる（massive）
+// 返ってきた関数に台の番号を渡すとその台専用（massive1 など）、nil を渡すと鳴らした d で台が決まる（massive と ms）
 ~massiveMakePlay = { |controllers, hostSynths, states, orbits, assign|
 	var midiPlay = DirtEventTypes.midiEvent[\play];
 	var switchTime = ~massiveSwitchTime;
@@ -305,14 +306,16 @@ TidalCycles からの使い方
 	0.2.wait;
 };
 
-// 開いた台を SuperDirt に登録する: \massive は鳴らした d（オービット）で台が決まり、\massive1 〜 は台を直接指定する
+// 開いた台を SuperDirt に登録する: \massive と短い別名の \ms は鳴らした d（オービット）で台が決まり、\massive1 〜 は台を直接指定する
 ~massiveRegister = {
 	var assign = ~massiveMakeAssign.(~massivePresetState, ~massiveSynths, ~dirt.orbits);
 	var makePlay = ~massiveMakePlay.(~massives, ~massiveSynths, ~massivePresetState, ~dirt.orbits, assign);
 	var firstReady = ~massivePresetState.detectIndex { |st| st[\ready] };
 	~massiveAssign = assign;
 	if (firstReady.notNil) {
-		~dirt.soundLibrary.addMIDI(\massive, ~massives[firstReady].midi, (play: makePlay.(nil)));
+		[\massive, \ms].do { |name|
+			~dirt.soundLibrary.addMIDI(name, ~massives[firstReady].midi, (play: makePlay.(nil)));
+		};
 		~numMassives.do { |i|
 			if (~massivePresetState[i][\ready]) {
 				~dirt.soundLibrary.addMIDI(("massive" ++ (i + 1)).asSymbol, ~massives[i].midi, (play: makePlay.(i)));
@@ -375,7 +378,7 @@ TidalCycles からの使い方
 	~massiveEditorIndex = nil;
 	~massiveAssign = nil;
 	~dirt !? {
-		~dirt.soundLibrary.freeSynths([\massive] ++ ~numMassives.collect { |i| ("massive" ++ (i + 1)).asSymbol });
+		~dirt.soundLibrary.freeSynths([\massive, \ms] ++ ~numMassives.collect { |i| ("massive" ++ (i + 1)).asSymbol });
 	};
 	"*** Massive XL instances are freed ***".postln;
 };
